@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wave Diffraction Through a Gap</title>
+  <style>
+    :root{
+      --bg:#eef7ff;
+      --panel:#ffffff;
+      --text:#10243e;
+      --muted:#5f7288;
+      --border:#cbd8e6;
+      --accent:#1769aa;
+      --accent2:#16a3b6;
+      --soft:#dceefa;
+      --shadow:0 10px 28px rgba(18,55,90,.10);
+    }
+
+    *{box-sizing:border-box}
+
+    body{
+      margin:0;
+      font-family:Arial, Helvetica, sans-serif;
+      color:var(--text);
+      background:linear-gradient(180deg,#f5fbff 0%,#e8f3fb 100%);
+    }
+
+    .app{
+      width:min(1180px,calc(100% - 24px));
+      margin:20px auto;
+    }
+
+    h1{
+      margin:0 0 6px;
+      text-align:center;
+      font-size:clamp(26px,4vw,40px);
+    }
+
+    .subtitle{
+      margin:0 0 18px;
+      color:var(--muted);
+      text-align:center;
+      line-height:1.45;
+    }
+
+    .metrics{
+      display:grid;
+      grid-template-columns:repeat(4,1fr);
+      gap:12px;
+      margin-bottom:14px;
+    }
+
+    .metric,
+    .panel,
+    .idea{
+      background:var(--panel);
+      border:1px solid var(--border);
+      border-radius:16px;
+      box-shadow:var(--shadow);
+    }
+
+    .metric{padding:14px}
+    .metric-label{font-size:13px;color:var(--muted);margin-bottom:4px}
+    .metric-value{font-size:24px;font-weight:700}
+
+    .main{
+      display:grid;
+      grid-template-columns:minmax(0,1fr) 290px;
+      gap:16px;
+      align-items:start;
+    }
+
+    .simulation-panel{padding:12px}
+
+    canvas{
+      display:block;
+      width:100%;
+      height:auto;
+      border-radius:12px;
+      border:1px solid var(--border);
+      background:var(--bg);
+      touch-action:none;
+      cursor:grab;
+    }
+
+    canvas:active{cursor:grabbing}
+
+    .legend{
+      display:flex;
+      flex-wrap:wrap;
+      gap:12px;
+      margin:10px 2px 4px;
+      font-size:13px;
+      color:var(--muted);
+    }
+
+    .legend-item{display:inline-flex;align-items:center;gap:6px}
+
+    .dot{
+      width:12px;
+      height:12px;
+      border-radius:50%;
+      display:inline-block;
+    }
+
+    .outline{
+      width:13px;
+      height:13px;
+      border:2px solid var(--text);
+      display:inline-block;
+    }
+
+    .callout{
+      margin-top:10px;
+      padding:12px 14px;
+      border-radius:12px;
+      background:var(--soft);
+      border-left:5px solid var(--accent);
+      line-height:1.45;
+    }
+
+    .controls{padding:16px}
+
+    .control-group{margin-bottom:20px}
+
+    label{
+      display:block;
+      font-weight:700;
+      margin-bottom:8px;
+    }
+
+    .range-row{
+      display:flex;
+      gap:10px;
+      align-items:center;
+    }
+
+    input[type="range"]{
+      width:100%;
+      accent-color:var(--accent);
+    }
+
+    output{
+      min-width:66px;
+      text-align:right;
+      font-size:13px;
+    }
+
+    .check-row{
+      display:flex;
+      align-items:center;
+      gap:8px;
+      margin:11px 0;
+      font-size:14px;
+    }
+
+    .check-row input{
+      width:18px;
+      height:18px;
+      accent-color:var(--accent);
+    }
+
+    button{
+      width:100%;
+      border:0;
+      border-radius:12px;
+      padding:11px 14px;
+      font-weight:700;
+      cursor:pointer;
+      margin-top:8px;
+      font-size:15px;
+    }
+
+    .primary{background:var(--accent);color:white}
+    .secondary{background:white;color:var(--text);border:1px solid var(--border)}
+
+    .amp-block{
+      margin-top:18px;
+      padding-top:16px;
+      border-top:1px solid var(--border);
+    }
+
+    .amp-line{margin:14px 0}
+
+    .amp-head{
+      display:flex;
+      justify-content:space-between;
+      gap:8px;
+      font-size:13px;
+      margin-bottom:5px;
+    }
+
+    .bar{
+      height:10px;
+      background:#dbe6ef;
+      border-radius:99px;
+      overflow:hidden;
+    }
+
+    .bar span{
+      display:block;
+      height:100%;
+      background:var(--accent);
+      border-radius:99px;
+    }
+
+    .ideas{
+      display:grid;
+      grid-template-columns:repeat(3,1fr);
+      gap:12px;
+      margin-top:16px;
+    }
+
+    .idea{padding:14px}
+    .idea strong{display:block;margin-bottom:5px}
+    .idea p{
+      margin:0;
+      color:var(--muted);
+      font-size:14px;
+      line-height:1.4;
+    }
+
+    footer{
+      text-align:center;
+      font-weight:700;
+      margin:20px 0 8px;
+    }
+
+    @media (max-width:900px){
+      .metrics{grid-template-columns:repeat(2,1fr)}
+      .main{grid-template-columns:1fr}
+      .ideas{grid-template-columns:1fr}
+    }
+
+    @media (max-width:480px){
+      .app{width:min(100% - 12px,1180px);margin:8px auto}
+      .metric-value{font-size:20px}
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <h1>Wave Diffraction Through a Gap</h1>
+    <p class="subtitle">
+      Adjust the gap width and wavelength. Drag the buoys to compare wave amplitude
+      before and after diffraction.
+    </p>
+
+    <section class="metrics">
+      <div class="metric">
+        <div class="metric-label">Gap width</div>
+        <div id="gapMetric" class="metric-value">90 cm</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Wavelength</div>
+        <div id="waveMetric" class="metric-value">70 cm</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Gap ÷ wavelength</div>
+        <div id="ratioMetric" class="metric-value">1.29</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Diffraction</div>
+        <div id="statusMetric" class="metric-value">Obvious</div>
+      </div>
+    </section>
+
+    <section class="main">
+      <div class="panel simulation-panel">
+        <canvas
+          id="waveCanvas"
+          width="900"
+          height="500"
+          aria-label="Animated water waves passing through an adjustable gap"
+        ></canvas>
+
+        <div class="legend">
+          <span class="legend-item"><span class="dot" style="background:var(--accent)"></span>Wave crest</span>
+          <span class="legend-item"><span class="dot" style="background:var(--accent2)"></span>Wave trough</span>
+          <span class="legend-item"><span class="outline"></span>Barrier</span>
+          <span class="legend-item">Drag either buoy to move it</span>
+        </div>
+
+        <div id="observation" class="callout" aria-live="polite">
+          The gap is close to one wavelength, so the waves spread widely after passing through it.
+        </div>
+      </div>
+
+      <aside class="panel controls">
+        <div class="control-group">
+          <label for="gapSlider">Gap width</label>
+          <div class="range-row">
+            <input id="gapSlider" type="range" min="35" max="220" value="90" step="1" />
+            <output id="gapOutput">90 cm</output>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <label for="waveSlider">Wavelength</label>
+          <div class="range-row">
+            <input id="waveSlider" type="range" min="30" max="130" value="70" step="1" />
+            <output id="waveOutput">70 cm</output>
+          </div>
+        </div>
+
+        <label class="check-row">
+          <input id="fieldToggle" type="checkbox" checked />
+          Show wave field
+        </label>
+
+        <label class="check-row">
+          <input id="frontToggle" type="checkbox" checked />
+          Show wavefronts
+        </label>
+
+        <button id="playBtn" class="primary" type="button">Pause</button>
+        <button id="resetBtn" class="secondary" type="button">Reset</button>
+
+        <div class="amp-block">
+          <div class="amp-line">
+            <div class="amp-head">
+              <span>Before-gap amplitude</span>
+              <strong id="beforeAmp">1.00 A</strong>
+            </div>
+            <div class="bar"><span id="beforeBar" style="width:100%"></span></div>
+          </div>
+
+          <div class="amp-line">
+            <div class="amp-head">
+              <span>After-gap amplitude</span>
+              <strong id="afterAmp">0.72 A</strong>
+            </div>
+            <div class="bar"><span id="afterBar" style="width:72%"></span></div>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <section class="ideas">
+      <div class="idea">
+        <strong>Obvious diffraction</strong>
+        <p>The gap width is similar to or smaller than the wavelength.</p>
+      </div>
+      <div class="idea">
+        <strong>Non-obvious diffraction</strong>
+        <p>The gap width is several times larger than the wavelength.</p>
+      </div>
+      <div class="idea">
+        <strong>Amplitude comparison</strong>
+        <p>Move the buoys to compare oscillation before and after the gap.</p>
+      </div>
+    </section>
+
+    <footer>Dibangunkan oleh Alan Kho</footer>
+  </main>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById("waveCanvas");
+      const ctx = canvas.getContext("2d");
+
+      const W = canvas.width;
+      const H = canvas.height;
+      const barrierX = 360;
+      const midY = H / 2;
+
+      const gapSlider = document.getElementById("gapSlider");
+      const waveSlider = document.getElementById("waveSlider");
+      const gapOutput = document.getElementById("gapOutput");
+      const waveOutput = document.getElementById("waveOutput");
+      const gapMetric = document.getElementById("gapMetric");
+      const waveMetric = document.getElementById("waveMetric");
+      const ratioMetric = document.getElementById("ratioMetric");
+      const statusMetric = document.getElementById("statusMetric");
+      const observation = document.getElementById("observation");
+      const fieldToggle = document.getElementById("fieldToggle");
+      const frontToggle = document.getElementById("frontToggle");
+      const playBtn = document.getElementById("playBtn");
+      const resetBtn = document.getElementById("resetBtn");
+      const beforeAmp = document.getElementById("beforeAmp");
+      const afterAmp = document.getElementById("afterAmp");
+      const beforeBar = document.getElementById("beforeBar");
+      const afterBar = document.getElementById("afterBar");
+
+      let running = true;
+      let time = 0;
+      let last = performance.now();
+      let dragging = null;
+
+      const buoys = {
+        before: { x: 190, y: 175, label: "Before diffraction" },
+        after: { x: 650, y: 330, label: "After diffraction" }
+      };
+
+      function css(name, fallback) {
+        return getComputedStyle(document.documentElement)
+          .getPropertyValue(name).trim() || fallback;
+      }
+
+      function apertureSources(gap) {
+        const count = Math.max(1, Math.min(15, Math.round(gap / 18)));
+        const top = midY - gap / 2;
+
+        if (count === 1) {
+          return [{ x: barrierX + 3, y: midY }];
+        }
+
+        return Array.from({ length: count }, (_, i) => ({
+          x: barrierX + 3,
+          y: top + (i + 0.5) * gap / count
+        }));
+      }
+
+      function afterField(x, y, wavelength, gap, t) {
+        const k = 2 * Math.PI / wavelength;
+        const omega = 2.15;
+        const src = apertureSources(gap);
+        let sum = 0;
+
+        for (const s of src) {
+          const r = Math.max(1, Math.hypot(x - s.x, y - s.y));
+          sum += Math.sin(k * r - omega * t) / Math.sqrt(1 + r / 120);
+        }
+
+        return Math.max(-1.2, Math.min(1.2, sum / Math.sqrt(src.length) * 0.72));
+      }
+
+      function waveField(x, y, wavelength, gap, t) {
+        if (x < barrierX) {
+          return Math.sin(2 * Math.PI / wavelength * x - 2.15 * t);
+        }
+        return afterField(x, y, wavelength, gap, t);
+      }
+
+      function amplitudeEnvelope(x, y, wavelength, gap) {
+        if (x < barrierX) return 1;
+
+        const k = 2 * Math.PI / wavelength;
+        const src = apertureSources(gap);
+        let real = 0;
+        let imaginary = 0;
+
+        for (const s of src) {
+          const r = Math.max(1, Math.hypot(x - s.x, y - s.y));
+          const weight = 1 / Math.sqrt(1 + r / 120);
+          real += Math.cos(k * r) * weight;
+          imaginary += Math.sin(k * r) * weight;
+        }
+
+        return Math.max(
+          0.05,
+          Math.min(1, Math.hypot(real, imaginary) / Math.sqrt(src.length) * 0.8)
+        );
+      }
+
+      function drawWater(wavelength, gap) {
+        ctx.fillStyle = css("--bg", "#eef7ff");
+        ctx.fillRect(0, 0, W, H);
+
+        if (!fieldToggle.checked) return;
+
+        const step = 8;
+        const top = midY - gap / 2;
+        const bottom = midY + gap / 2;
+        const crest = css("--accent", "#1769aa");
+        const trough = css("--accent2", "#16a3b6");
+
+        for (let y = 0; y < H; y += step) {
+          for (let x = 0; x < W; x += step) {
+            if (
+              x >= barrierX - 7 &&
+              x <= barrierX + 7 &&
+              (y < top || y > bottom)
+            ) continue;
+
+            const value = waveField(x, y, wavelength, gap, time);
+            const magnitude = Math.min(1, Math.abs(value));
+
+            if (magnitude < 0.16) continue;
+
+            ctx.globalAlpha = 0.04 + magnitude * 0.18;
+            ctx.fillStyle = value >= 0 ? crest : trough;
+            ctx.fillRect(x, y, step + 1, step + 1);
+          }
+        }
+
+        ctx.globalAlpha = 1;
+      }
+
+      function drawWavefronts(wavelength, gap) {
+        if (!frontToggle.checked) return;
+
+        const crest = css("--accent", "#1769aa");
+        const muted = css("--muted", "#5f7288");
+        const phase = (2.15 * time * wavelength / (2 * Math.PI)) % wavelength;
+        const theta = Math.asin(Math.min(1, wavelength / gap));
+
+        ctx.save();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = crest;
+        ctx.globalAlpha = 0.72;
+
+        for (let x = barrierX - phase; x > -wavelength; x -= wavelength) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, H);
+          ctx.stroke();
+        }
+
+        for (let r = phase; r < Math.hypot(W - barrierX, H); r += wavelength) {
+          if (r < 5) continue;
+          ctx.beginPath();
+          ctx.arc(barrierX + 2, midY, r, -theta, theta);
+          ctx.stroke();
+        }
+
+        ctx.globalAlpha = 0.75;
+        ctx.strokeStyle = muted;
+        ctx.setLineDash([6, 6]);
+
+        ctx.beginPath();
+        ctx.moveTo(barrierX, midY);
+        ctx.lineTo(
+          barrierX + Math.cos(theta) * 360,
+          midY - Math.sin(theta) * 360
+        );
+        ctx.moveTo(barrierX, midY);
+        ctx.lineTo(
+          barrierX + Math.cos(theta) * 360,
+          midY + Math.sin(theta) * 360
+        );
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      function roundedRect(x, y, width, height, radius) {
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.lineTo(x + width - radius, y);
+        ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+        ctx.lineTo(x + width, y + height - radius);
+        ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+        ctx.lineTo(x + radius, y + height);
+        ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+        ctx.lineTo(x, y + radius);
+        ctx.quadraticCurveTo(x, y, x + radius, y);
+        ctx.closePath();
+      }
+
+      function drawBarrier(gap) {
+        const text = css("--text", "#10243e");
+        const panel = css("--panel", "#ffffff");
+        const top = midY - gap / 2;
+        const bottom = midY + gap / 2;
+
+        ctx.save();
+        ctx.fillStyle = text;
+        ctx.globalAlpha = 0.92;
+        ctx.fillRect(barrierX - 8, 0, 16, top);
+        ctx.fillRect(barrierX - 8, bottom, 16, H - bottom);
+        ctx.globalAlpha = 1;
+
+        ctx.fillStyle = panel;
+        ctx.strokeStyle = text;
+        ctx.lineWidth = 2;
+        roundedRect(barrierX - 25, midY - 17, 50, 34, 10);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = text;
+        ctx.font = "bold 15px Arial";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("GAP", barrierX, midY);
+
+        ctx.restore();
+      }
+
+      function drawDirectionArrow() {
+        const text = css("--text", "#10243e");
+
+        ctx.save();
+        ctx.strokeStyle = text;
+        ctx.fillStyle = text;
+        ctx.globalAlpha = 0.75;
+        ctx.lineWidth = 2;
+
+        ctx.beginPath();
+        ctx.moveTo(55, 45);
+        ctx.lineTo(150, 45);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(150, 45);
+        ctx.lineTo(137, 37);
+        ctx.lineTo(137, 53);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.font = "15px Arial";
+        ctx.textAlign = "left";
+        ctx.fillText("Wave direction", 55, 27);
+
+        ctx.restore();
+      }
+
+      function drawBuoy(buoy, wavelength, gap) {
+        const text = css("--text", "#10243e");
+        const accent = css("--accent", "#1769aa");
+        const panel = css("--panel", "#ffffff");
+        const envelope = amplitudeEnvelope(
+          buoy.x,
+          buoy.y,
+          wavelength,
+          gap
+        );
+
+        const displacement =
+          waveField(buoy.x, buoy.y, wavelength, gap, time) * envelope * 13;
+
+        const displayY = buoy.y - displacement;
+
+        ctx.save();
+        ctx.strokeStyle = text;
+        ctx.fillStyle = panel;
+        ctx.lineWidth = 2;
+
+        ctx.beginPath();
+        ctx.moveTo(buoy.x, displayY - 22);
+        ctx.lineTo(buoy.x, displayY - 8);
+        ctx.stroke();
+
+        ctx.fillStyle = accent;
+        ctx.beginPath();
+        ctx.arc(buoy.x, displayY - 26, 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = panel;
+        ctx.beginPath();
+        ctx.ellipse(buoy.x, displayY, 18, 10, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = text;
+        ctx.font = "14px Arial";
+        ctx.textAlign = "center";
+        ctx.fillText(buoy.label, buoy.x, displayY + 31);
+
+        ctx.globalAlpha = 0.35;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(buoy.x, buoy.y - 18);
+        ctx.lineTo(buoy.x, buoy.y + 18);
+        ctx.stroke();
+
+        ctx.restore();
+        return envelope;
+      }
+
+      function updateInformation(gap, wavelength, beforeValue, afterValue) {
+        const ratio = gap / wavelength;
+        let status;
+        let explanation;
+
+        if (ratio <= 1.5) {
+          status = "Obvious";
+          explanation =
+            "The gap is close to or smaller than the wavelength, so the waves spread widely after passing through it.";
+        } else if (ratio >= 3) {
+          status = "Non-obvious";
+          explanation =
+            "The gap is much wider than the wavelength, so the waves continue mainly forward with only slight spreading near the edges.";
+        } else {
+          status = "Moderate";
+          explanation =
+            "The gap is a few wavelengths wide, so some spreading is visible, especially near the edges of the gap.";
+        }
+
+        gapOutput.textContent = gap + " cm";
+        waveOutput.textContent = wavelength + " cm";
+        gapMetric.textContent = gap + " cm";
+        waveMetric.textContent = wavelength + " cm";
+        ratioMetric.textContent = ratio.toFixed(2);
+        statusMetric.textContent = status;
+        observation.textContent = explanation;
+
+        beforeAmp.textContent = beforeValue.toFixed(2) + " A";
+        afterAmp.textContent = afterValue.toFixed(2) + " A";
+        beforeBar.style.width = Math.round(beforeValue * 100) + "%";
+        afterBar.style.width = Math.round(afterValue * 100) + "%";
+      }
+
+      function draw() {
+        const gap = Number(gapSlider.value);
+        const wavelength = Number(waveSlider.value);
+
+        drawWater(wavelength, gap);
+        drawWavefronts(wavelength, gap);
+        drawBarrier(gap);
+        drawDirectionArrow();
+
+        const beforeValue = drawBuoy(buoys.before, wavelength, gap);
+        const afterValue = drawBuoy(buoys.after, wavelength, gap);
+
+        updateInformation(gap, wavelength, beforeValue, afterValue);
+      }
+
+      function animate(now) {
+        const dt = Math.min(0.05, (now - last) / 1000);
+        last = now;
+
+        if (running) {
+          time += dt * 2.2;
+        }
+
+        draw();
+        requestAnimationFrame(animate);
+      }
+
+      function canvasPoint(event) {
+        const rect = canvas.getBoundingClientRect();
+
+        return {
+          x: (event.clientX - rect.left) * W / rect.width,
+          y: (event.clientY - rect.top) * H / rect.height
+        };
+      }
+
+      canvas.addEventListener("pointerdown", event => {
+        const point = canvasPoint(event);
+
+        for (const [key, buoy] of Object.entries(buoys)) {
+          if (Math.hypot(point.x - buoy.x, point.y - buoy.y) < 34) {
+            dragging = key;
+            canvas.setPointerCapture(event.pointerId);
+            break;
+          }
+        }
+      });
+
+      canvas.addEventListener("pointermove", event => {
+        if (!dragging) return;
+
+        const point = canvasPoint(event);
+        const buoy = buoys[dragging];
+
+        buoy.y = Math.max(48, Math.min(H - 48, point.y));
+
+        if (dragging === "before") {
+          buoy.x = Math.max(40, Math.min(barrierX - 38, point.x));
+        } else {
+          buoy.x = Math.max(barrierX + 38, Math.min(W - 40, point.x));
+        }
+      });
+
+      canvas.addEventListener("pointerup", () => {
+        dragging = null;
+      });
+
+      canvas.addEventListener("pointercancel", () => {
+        dragging = null;
+      });
+
+      playBtn.addEventListener("click", () => {
+        running = !running;
+        playBtn.textContent = running ? "Pause" : "Play";
+      });
+
+      resetBtn.addEventListener("click", () => {
+        gapSlider.value = 90;
+        waveSlider.value = 70;
+        fieldToggle.checked = true;
+        frontToggle.checked = true;
+
+        Object.assign(buoys.before, { x: 190, y: 175 });
+        Object.assign(buoys.after, { x: 650, y: 330 });
+
+        time = 0;
+        running = true;
+        playBtn.textContent = "Pause";
+        draw();
+      });
+
+      [gapSlider, waveSlider, fieldToggle, frontToggle].forEach(control => {
+        control.addEventListener("input", draw);
+        control.addEventListener("change", draw);
+      });
+
+      draw();
+      requestAnimationFrame(animate);
+    })();
+  </script>
+</body>
+</html>
